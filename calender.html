@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>전북대학교 총동아리연합회 대관 현황 달력</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --pending-bg: #fef3c7;
+      --pending-border: #f59e0b;
+      --pending-text: #92400e;
+      --approved-bg: #dbeafe;
+      --approved-border: #2563eb;
+      --approved-text: #1e40af;
+      --free-bg: #f1f5f9;
+      --free-border: #cbd5e1;
+      --free-text: #475569;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .subtitle {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .refresh-btn {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .refresh-btn:hover {
+      background: #f1f5f9;
+    }
+
+    /* 상단 건물 선택 탭 */
+    .building-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .building-tab {
+      padding: 12px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s ease;
+    }
+    .building-tab:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .building-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .building-tab .room-count {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    /* 달력 컨트롤 & 범례 */
+    .calendar-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-btn {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn:hover { background: #f1f5f9; }
+    .month-label {
+      font-size: 1.1rem;
+      font-weight: 700;
+      min-width: 110px;
+      text-align: center;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.8rem;
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-approved { background: var(--approved-border); }
+    .dot-pending { background: var(--pending-border); }
+    .dot-free { background: #cbd5e1; }
+
+    /* 월간 달력 그리드 */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .weekday-header {
+      background: #f1f5f9;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      color: #475569;
+    }
+    .weekday-header.sun { color: #dc2626; }
+    .weekday-header.sat { color: #2563eb; }
+
+    .day-cell {
+      min-height: 82px;
+      padding: 6px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background 0.1s ease;
+    }
+    .day-cell:hover:not(.empty) {
+      background: #f8fafc;
+    }
+    .day-cell.empty {
+      background: #f8fafc;
+      cursor: default;
+    }
+    .day-cell.selected {
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+
+    .day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .day-num {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .day-cell.sun .day-num { color: #dc2626; }
+    .day-cell.sat .day-num { color: #2563eb; }
+    .today-tag {
+      font-size: 0.68rem;
+      background: #0f172a;
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .mini-pills {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .mini-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini-pill.approved {
+      background: var(--approved-bg);
+      color: var(--approved-text);
+    }
+    .mini-pill.pending {
+      background: var(--pending-bg);
+      color: var(--pending-text);
+    }
+
+    /* 선택 날짜의 건물별·호실별 상세 현황 */
+    .detail-panel {
+      margin-top: 22px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      background: #f8fafc;
+    }
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .room-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .room-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .room-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      min-width: 140px;
+      padding-top: 2px;
+    }
+    .room-bookings {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* 색상 + 텍스트 병기 상태 배지 */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .status-chip.approved {
+      background: var(--approved-bg);
+      color: var(--approved-text);
+      border-color: #93c5fd;
+    }
+    .status-chip.pending {
+      background: var(--pending-bg);
+      color: var(--pending-text);
+      border-color: #fcd34d;
+    }
+    .status-chip.free {
+      background: var(--free-bg);
+      color: var(--free-text);
+      border-color: var(--free-border);
+    }
+    .status-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.75);
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 14px; }
+      .building-tab { font-size: 0.85rem; padding: 10px 6px; }
+      .day-cell { min-height: 66px; padding: 4px; }
+      .mini-pill { font-size: 0.65rem; padding: 1px 3px; }
+      .room-card { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-row">
+      <div>
+        <h1>총동아리연합회 시설 대관 현황 달력</h1>
+        <p class="subtitle">상단에서 건물을 선택한 뒤 날짜를 클릭하면 호실별 예약 대기 및 승인 완료 현황을 확인할 수 있습니다.</p>
+      </div>
+      <button type="button" class="refresh-btn" id="refreshBtn">↻ 새로고침</button>
+    </div>
+
+    <!-- 건물 선택 탭 -->
+    <div class="building-tabs" id="buildingTabs"></div>
+
+    <!-- 월 이동 및 범례 -->
+    <div class="calendar-toolbar">
+      <div class="month-nav">
+        <button type="button" class="nav-btn" id="prevMonthBtn" aria-label="이전 달">‹</button>
+        <div class="month-label" id="monthLabel">2026년 12월</div>
+        <button type="button" class="nav-btn" id="nextMonthBtn" aria-label="다음 달">›</button>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="dot dot-approved"></span>승인 완료</span>
+        <span class="legend-item"><span class="dot dot-pending"></span>예약 대기</span>
+        <span class="legend-item"><span class="dot dot-free"></span>예약 없음 (신청 가능)</span>
+      </div>
+    </div>
+
+    <div id="statusBanner" class="subtitle" style="margin-bottom: 8px;">현황을 불러오는 중...</div>
+
+    <!-- 월간 달력 -->
+    <div class="calendar-grid" id="calendarGrid"></div>
+
+    <!-- 선택된 날짜의 호실별 상세 현황 -->
+    <div class="detail-panel">
+      <div class="detail-header">
+        <h2 class="detail-title" id="detailTitle">선택한 날짜의 호실별 대관 현황</h2>
+        <span class="subtitle" id="detailSubtitle"></span>
+      </div>
+      <div class="room-list" id="roomList"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // [필수 설정] 배포한 Google Apps Script 웹 앱 URL을 아래에 붙여넣으세요.
+    // =========================================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbynIBEm7ZyphNYIaLhiYVs4lkGwpoGfksAUI90TQJ-VfznI0uNp4vYbWAz7CwpY1BztDw/exec';
+
+    const FACILITIES = {
+      '학생타운': [
+        '민주강당',
+        '대형연습실',
+        '소형연습실 1',
+        '소형연습실 2',
+        '소형연습실 3',
+        '공유회의실 4번',
+        '공유회의실 8번'
+      ],
+      '동아리전용관': [
+        '댄스연습실',
+        '스터디룸 1',
+        '스터디룸 2',
+        '스터디룸 3',
+        '스터디룸 4',
+        '스터디룸 5',
+        '스터디룸 6',
+        '회의실'
+      ],
+      '학술문화회관': [
+        '대강당'
+      ]
+    };
+
+    const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+    function getKstToday() {
+      const now = new Date();
+      const kst = new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60000);
+      return {
+        year: kst.getUTCFullYear(),
+        month: kst.getUTCMonth() + 1,
+        dateStr: kst.toISOString().slice(0, 10)
+      };
+    }
+
+    const kstToday = getKstToday();
+    let currentYear = kstToday.year;
+    let currentMonth = kstToday.month;
+    let selectedBuilding = '학생타운';
+    let selectedDate = kstToday.dateStr;
+    let monthBookings = []; // [{ building, room, date, start, end, status }]
+
+    const buildingTabsEl = document.getElementById('buildingTabs');
+    const monthLabelEl = document.getElementById('monthLabel');
+    const calendarGridEl = document.getElementById('calendarGrid');
+    const statusBannerEl = document.getElementById('statusBanner');
+    const detailTitleEl = document.getElementById('detailTitle');
+    const detailSubtitleEl = document.getElementById('detailSubtitle');
+    const roomListEl = document.getElementById('roomList');
+
+    function init() {
+      renderBuildingTabs();
+      bindEvents();
+      loadMonthData();
+    }
+
+    function bindEvents() {
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        currentMonth -= 1;
+        if (currentMonth < 1) {
+          currentMonth = 12;
+          currentYear -= 1;
+        }
+        selectedDate = `${formatMonthKey(currentYear, currentMonth)}-01`;
+        loadMonthData();
+      });
+
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        currentMonth += 1;
+        if (currentMonth > 12) {
+          currentMonth = 1;
+          currentYear += 1;
+        }
+        selectedDate = `${formatMonthKey(currentYear, currentMonth)}-01`;
+        loadMonthData();
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', () => {
+        loadMonthData();
+      });
+    }
+
+    function renderBuildingTabs() {
+      buildingTabsEl.innerHTML = '';
+      Object.keys(FACILITIES).forEach(building => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'building-tab' + (building === selectedBuilding ? ' active' : '');
+        btn.innerHTML = `${building}<span class="room-count">${FACILITIES[building].length}개 호실</span>`;
+        btn.addEventListener('click', () => {
+          selectedBuilding = building;
+          renderBuildingTabs();
+          renderCalendar();
+          renderRoomDetails();
+        });
+        buildingTabsEl.appendChild(btn);
+      });
+    }
+
+    function formatMonthKey(y, m) {
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    async function loadMonthData() {
+      const monthKey = formatMonthKey(currentYear, currentMonth);
+      monthLabelEl.textContent = `${currentYear}년 ${currentMonth}월`;
+      monthBookings = [];
+
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('YOUR_APPS_SCRIPT')) {
+        statusBannerEl.textContent = '⚠️ APPS_SCRIPT_URL이 아직 설정되지 않아 빈 달력(미리보기)으로 표시됩니다.';
+        renderCalendar();
+        renderRoomDetails();
+        return;
+      }
+
+      statusBannerEl.textContent = `${currentYear}년 ${currentMonth}월 대관 현황을 불러오는 중...`;
+      try {
+        const url = `${APPS_SCRIPT_URL}?action=monthSchedule&month=${encodeURIComponent(monthKey)}&t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!data.ok) {
+          statusBannerEl.textContent = '조회 오류: ' + (data.message || '');
+          renderCalendar();
+          renderRoomDetails();
+          return;
+        }
+
+        monthBookings = Array.isArray(data.bookings) ? data.bookings : [];
+        statusBannerEl.textContent = `기준: ${selectedBuilding} · 개인정보 보호를 위해 시설·날짜·시간·진행 상태만 공개됩니다.`;
+        renderCalendar();
+        renderRoomDetails();
+      } catch (err) {
+        statusBannerEl.textContent = '현황 조회 중 네트워크 오류가 발생했습니다.';
+        renderCalendar();
+        renderRoomDetails();
+      }
+    }
+
+    function renderCalendar() {
+      calendarGridEl.innerHTML = '';
+
+      // 요일 헤더
+      WEEKDAYS.forEach((dayName, idx) => {
+        const h = document.createElement('div');
+        h.className = 'weekday-header' + (idx === 0 ? ' sun' : idx === 6 ? ' sat' : '');
+        h.textContent = dayName;
+        calendarGridEl.appendChild(h);
+      });
+
+      const firstDayOfWeek = new Date(Date.UTC(currentYear, currentMonth - 1, 1)).getUTCDay();
+      const daysInMonth = new Date(Date.UTC(currentYear, currentMonth, 0)).getUTCDate();
+      const monthKey = formatMonthKey(currentYear, currentMonth);
+
+      // 선택된 건물의 이번 달 예약만 필터링
+      const buildingBookings = monthBookings.filter(b => b.building === selectedBuilding);
+
+      // 앞쪽 빈 칸
+      for (let i = 0; i < firstDayOfWeek; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'day-cell empty';
+        calendarGridEl.appendChild(empty);
+      }
+
+      // 날짜 칸
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${monthKey}-${String(d).padStart(2, '0')}`;
+        const dow = (firstDayOfWeek + d - 1) % 7;
+
+        const cell = document.createElement('div');
+        cell.className = 'day-cell' +
+          (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') +
+          (dateStr === selectedDate ? ' selected' : '');
+
+        const top = document.createElement('div');
+        top.className = 'day-top';
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'day-num';
+        numSpan.textContent = d;
+        top.appendChild(numSpan);
+
+        if (dateStr === kstToday.dateStr) {
+          const todayBadge = document.createElement('span');
+          todayBadge.className = 'today-tag';
+          todayBadge.textContent = '오늘';
+          top.appendChild(todayBadge);
+        }
+        cell.appendChild(top);
+
+        // 해당 날짜·건물의 상태별 건수 요약 배지
+        const dayItems = buildingBookings.filter(b => b.date === dateStr);
+        const approvedCount = dayItems.filter(b => b.status === '승인 완료').length;
+        const pendingCount = dayItems.filter(b => b.status === '예약 대기').length;
+
+        const pillsWrap = document.createElement('div');
+        pillsWrap.className = 'mini-pills';
+
+        if (approvedCount > 0) {
+          const p = document.createElement('div');
+          p.className = 'mini-pill approved';
+          p.textContent = `승인 ${approvedCount}건`;
+          pillsWrap.appendChild(p);
+        }
+        if (pendingCount > 0) {
+          const p = document.createElement('div');
+          p.className = 'mini-pill pending';
+          p.textContent = `대기 ${pendingCount}건`;
+          pillsWrap.appendChild(p);
+        }
+
+        cell.appendChild(pillsWrap);
+
+        cell.addEventListener('click', () => {
+          selectedDate = dateStr;
+          renderCalendar();
+          renderRoomDetails();
+        });
+
+        calendarGridEl.appendChild(cell);
+      }
+
+      // 뒤쪽 빈 칸 채우기
+      const totalCells = firstDayOfWeek + daysInMonth;
+      const remainder = totalCells % 7;
+      if (remainder !== 0) {
+        for (let i = 0; i < 7 - remainder; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'day-cell empty';
+          calendarGridEl.appendChild(empty);
+        }
+      }
+    }
+
+    function renderRoomDetails() {
+      const rooms = FACILITIES[selectedBuilding] || [];
+      detailTitleEl.textContent = `${selectedDate} · ${selectedBuilding} 호실별 대관 현황`;
+      detailSubtitleEl.textContent = `총 ${rooms.length}개 호실 (운영 09:00~23:00)`;
+
+      roomListEl.innerHTML = '';
+
+      rooms.forEach(room => {
+        const card = document.createElement('div');
+        card.className = 'room-card';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'room-name';
+        nameEl.textContent = room;
+        card.appendChild(nameEl);
+
+        const bookingsWrap = document.createElement('div');
+        bookingsWrap.className = 'room-bookings';
+
+        const items = monthBookings
+          .filter(b => b.building === selectedBuilding && b.room === room && b.date === selectedDate)
+          .sort((a, b) => a.start.localeCompare(b.start));
+
+        if (items.length === 0) {
+          const freeChip = document.createElement('span');
+          freeChip.className = 'status-chip free';
+          freeChip.innerHTML = `<span>전 시간대 예약 없음</span><span class="status-label">신청 가능</span>`;
+          bookingsWrap.appendChild(freeChip);
+        } else {
+          items.forEach(item => {
+            const isApproved = item.status === '승인 완료';
+            const chip = document.createElement('span');
+            chip.className = 'status-chip ' + (isApproved ? 'approved' : 'pending');
+            chip.innerHTML = `<span>${item.start} ~ ${item.end}</span><span class="status-label">${item.status}</span>`;
+            bookingsWrap.appendChild(chip);
+          });
+        }
+
+        card.appendChild(bookingsWrap);
+        roomListEl.appendChild(card);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
